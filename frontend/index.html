@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>ShopFlow</title>
+        <link rel="stylesheet" href="css/styles.css" />
+    </head>
+    <body>
+        <!-- NAV -->
+        <nav>
+            <div class="logo">🛒 ShopFlow</div>
+            <div class="nav-right">
+                <button class="cart-badge" onclick="toggleCart()">
+                    🛍️ Carrito (<span id="cart-count">0</span>)
+                </button>
+            </div>
+        </nav>
+
+        <!-- TABS -->
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('tienda')">
+                🏪 Tienda
+            </button>
+            <button class="tab" onclick="showTab('servicios')">
+                ⚙️ Microservicios
+            </button>
+            <button class="tab" onclick="showTab('pedidos')">📦 Pedidos</button>
+            <button class="tab" onclick="showTab('api')">🔌 API Tester</button>
+        </div>
+
+        <!-- STATUS BAR -->
+        <div class="status-bar">
+            <span>Estado:</span>
+            <button
+                class="pill"
+                onclick="showTab('servicios')"
+                title="Ver detalle"
+            >
+                <div class="dot loading" id="dot-gateway"></div>
+                Gateway
+            </button>
+            <button
+                class="pill"
+                onclick="showTab('servicios')"
+                title="Ver detalle"
+            >
+                <div class="dot loading" id="dot-users"></div>
+                Users :3001
+            </button>
+            <button
+                class="pill"
+                onclick="showTab('servicios')"
+                title="Ver detalle"
+            >
+                <div class="dot loading" id="dot-catalog"></div>
+                Catalog :3002
+            </button>
+            <button
+                class="pill"
+                onclick="showTab('servicios')"
+                title="Ver detalle"
+            >
+                <div class="dot loading" id="dot-cart"></div>
+                Cart :3003
+            </button>
+            <button
+                class="pill"
+                onclick="showTab('servicios')"
+                title="Ver detalle"
+            >
+                <div class="dot loading" id="dot-orders"></div>
+                Orders :3004
+            </button>
+        </div>
+
+        <!-- TIENDA -->
+        <div class="page active" id="page-tienda">
+            <div class="hero">
+                <h1>🛒 ShopFlow</h1>
+                <p>Tu tienda en línea — impulsada por microservicios</p>
+                <div class="search-row">
+                    <input
+                        type="text"
+                        id="search-input"
+                        placeholder="Buscar productos..."
+                    />
+                    <button onclick="filterProducts()">Buscar</button>
+                </div>
+            </div>
+            <h2 class="section-title">🏷️ Catálogo de Productos</h2>
+            <div class="grid" id="products-grid"></div>
+        </div>
+
+        <!-- MICROSERVICIOS -->
+        <div class="page" id="page-servicios">
+            <h2 class="section-title">⚙️ Estado de Microservicios</h2>
+            <div class="svc-cards" id="svc-cards"></div>
+
+            <h2 class="section-title">📊 Stock Actual (catalog-service)</h2>
+            <div class="panel">
+                <table id="stock-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Producto</th>
+                            <th>Categoría</th>
+                            <th>Precio</th>
+                            <th>Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stock-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- PEDIDOS -->
+        <div class="page" id="page-pedidos">
+            <h2 class="section-title">📦 Pedidos Realizados (order-service)</h2>
+            <div class="panel">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID Pedido</th>
+                            <th>Usuario</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Estado</th>
+                            <th>Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orders-tbody"></tbody>
+                </table>
+                <p
+                    id="no-orders"
+                    style="
+                        text-align: center;
+                        color: #9ca3af;
+                        padding: 24px;
+                        font-size: 0.88rem;
+                    "
+                >
+                    No hay pedidos aún. ¡Compra algo en la tienda!
+                </p>
+            </div>
+        </div>
+
+        <!-- API TESTER -->
+        <div class="page" id="page-api">
+            <h2 class="section-title">🔌 Probador de APIs</h2>
+            <div class="api-tester">
+                <select id="api-select">
+                    <optgroup label="Gateway">
+                        <option value="http://localhost/health">
+                            Gateway — /health
+                        </option>
+                    </optgroup>
+                    <optgroup label="user-service :3001">
+                        <option value="http://localhost:3001/health">
+                            GET /health
+                        </option>
+                    </optgroup>
+                    <optgroup label="catalog-service :3002">
+                        <option value="http://localhost:3002/health">
+                            GET /health
+                        </option>
+                        <option value="http://localhost:3002/products">
+                            GET /products
+                        </option>
+                        <option value="http://localhost:3002/products/1">
+                            GET /products/1
+                        </option>
+                    </optgroup>
+                    <optgroup label="cart-service :3003">
+                        <option value="http://localhost:3003/health">
+                            GET /health
+                        </option>
+                        <option value="http://localhost:3003/cart/user1">
+                            GET /cart/user1
+                        </option>
+                    </optgroup>
+                    <optgroup label="order-service :3004">
+                        <option value="http://localhost:3004/health">
+                            GET /health
+                        </option>
+                        <option value="http://localhost:3004/orders">
+                            GET /orders
+                        </option>
+                    </optgroup>
+                </select>
+                <button onclick="callApi()">▶ Llamar</button>
+                <button onclick="callApiAll()" style="background: #10b981">
+                    ⚡ Health Check Todos
+                </button>
+                <div class="api-resp" id="api-response"></div>
+            </div>
+        </div>
+
+        <!-- CART PANEL -->
+        <div class="overlay" id="overlay" onclick="toggleCart()"></div>
+        <div class="cart-panel" id="cart-panel">
+            <div class="cart-head">
+                <h2>🛍️ Tu Carrito</h2>
+                <button class="close-btn" onclick="toggleCart()">✕</button>
+            </div>
+            <div class="cart-items" id="cart-items">
+                <div class="cart-empty">Tu carrito está vacío</div>
+            </div>
+            <div class="cart-foot">
+                <div class="cart-total-row">
+                    <span>Total:</span><span id="cart-total">$0</span>
+                </div>
+                <button class="checkout-btn" onclick="checkout()">
+                    ✅ Realizar Pedido
+                </button>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <footer>
+            ShopFlow v1.0.0 · Microservicios con Docker · DevOps · 12 Factores
+        </footer>
+
+        <script src="js/app.js"></script>
+    </body>
+</html>

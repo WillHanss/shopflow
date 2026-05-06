@@ -1,0 +1,129 @@
+name: CI/CD Pipeline — ShopFlow
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  #  JOB 1: Tests — user-service
+
+  test-user-service:
+    name: Test user-service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: user-service
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: user-service/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar pruebas con cobertura
+        run: npm test -- --coverage --passWithNoTests
+
+      - name: Subir reporte de cobertura
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-user-service
+          path: user-service/coverage/
+
+  #  JOB 2: Tests — catalog-service
+
+  test-catalog-service:
+    name: Test catalog-service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: catalog-service
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: catalog-service/package-lock.json
+      - run: npm ci
+      - run: npm test -- --passWithNoTests
+
+  #  JOB 3: Build Docker Images
+
+  build-images:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+    needs: [test-user-service, test-catalog-service]
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build user-service
+        uses: docker/build-push-action@v5
+        with:
+          context: ./user-service
+          push: false
+          tags: shopflow/user-service:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build catalog-service
+        uses: docker/build-push-action@v5
+        with:
+          context: ./catalog-service
+          push: false
+          tags: shopflow/catalog-service:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build cart-service
+        uses: docker/build-push-action@v5
+        with:
+          context: ./cart-service
+          push: false
+          tags: shopflow/cart-service:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build order-service
+        uses: docker/build-push-action@v5
+        with:
+          context: ./order-service
+          push: false
+          tags: shopflow/order-service:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  #  JOB 4: Deploy
+
+  deploy:
+    name: Deploy a Producción
+    runs-on: ubuntu-latest
+    needs: [build-images]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Notificar despliegue exitoso
+        run: |
+          echo "✅ ShopFlow desplegado correctamente"
+          echo "Commit: ${{ github.sha }}"
+          echo "Rama: ${{ github.ref_name }}"
+          echo "Actor: ${{ github.actor }}"
+          # Aquí iría: aws ecs update-service --cluster shopflow --service ...

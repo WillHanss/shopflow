@@ -1,0 +1,133 @@
+version: "3.9"
+
+services:
+  # gateway
+  gateway:
+    image: nginx:alpine
+    container_name: shopflow-gateway
+    ports:
+      - "80:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      - user-service
+      - catalog-service
+      - cart-service
+      - order-service
+    networks:
+      - shopflow-net
+
+  # microservicios
+  user-service:
+    build: ./user-service
+    container_name: shopflow-users
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - NODE_ENV=development
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=shopflow_users
+      - DB_USER=${POSTGRES_USER:-shopflow}
+      - DB_PASS=${POSTGRES_PASSWORD:-shopflow123}
+      - JWT_SECRET=${JWT_SECRET:-dev-secret-key}
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - shopflow-net
+    restart: unless-stopped
+
+  catalog-service:
+    build: ./catalog-service
+    container_name: shopflow-catalog
+    ports:
+      - "3002:3002"
+    environment:
+      - PORT=3002
+      - NODE_ENV=development
+      - MONGO_URI=mongodb://mongo:27017/shopflow_catalog
+    depends_on:
+      - mongo
+    networks:
+      - shopflow-net
+    restart: unless-stopped
+
+  cart-service:
+    build: ./cart-service
+    container_name: shopflow-cart
+    ports:
+      - "3003:3003"
+    environment:
+      - PORT=3003
+      - NODE_ENV=development
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+    networks:
+      - shopflow-net
+    restart: unless-stopped
+
+  order-service:
+    build: ./order-service
+    container_name: shopflow-orders
+    ports:
+      - "3004:3004"
+    environment:
+      - PORT=3004
+      - NODE_ENV=development
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=shopflow_orders
+      - DB_USER=${POSTGRES_USER:-shopflow}
+      - DB_PASS=${POSTGRES_PASSWORD:-shopflow123}
+      - CATALOG_URL=http://catalog-service:3002
+    depends_on:
+      - postgres
+    networks:
+      - shopflow-net
+    restart: unless-stopped
+
+  # infraestructura
+  postgres:
+    image: postgres:15-alpine
+    container_name: shopflow-postgres
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-shopflow}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-shopflow123}
+      - POSTGRES_DB=shopflow_users
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - shopflow-net
+
+  mongo:
+    image: mongo:7
+    container_name: shopflow-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - shopflow-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: shopflow-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - shopflow-net
+
+# volumenes y red
+volumes:
+  postgres-data:
+  mongo-data:
+
+networks:
+  shopflow-net:
+    driver: bridge
